@@ -1,6 +1,6 @@
 // connect.js (Código Completo Revisado - Apenas Bem-vindo e Importação)
 
-import a, { Browsers, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, makeCacheableSignalKeyStore } from '@whiskeysockets/baileys';
+import a, { Browsers, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore } from '@whiskeysockets/baileys';
 const makeWASocket = a;
 import { Boom } from '@hapi/boom';
 import NodeCache from 'node-cache';
@@ -1052,7 +1052,16 @@ async function createBotSocket(authDir) {
         };
         // Não use a versão da branch master do GitHub: ela pode ser de outra
         // geração do protocolo e provocar fechamento 428 com este pacote.
-        const { version } = await fetchLatestBaileysVersion();
+        const webVersion = await fetchLatestWaWebVersion({ timeout: 10000 });
+
+        if (!webVersion.isLatest) {
+            throw new Error(
+                `Não foi possível consultar a versão atual do WhatsApp Web: ${webVersion.error?.message || 'versão indisponível'}`
+            );
+        }
+
+        const { version } = webVersion;
+        console.log(`[WA Web] Usando revisão ${version.join('.')}`);
         groupMetadataCache.flushAll();
         let NazunaSock;
         const cachedGroupMetadata = async (jid) => {
